@@ -1,11 +1,12 @@
 package com.makmur.ternakku.data
 
+import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
-import retrofit2.http.POST
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.POST
 
 data class LoginBody(
     val email: String,
@@ -19,10 +20,17 @@ data class LoginResult(
 interface TernakApi {
     @POST("auth/login")
     suspend fun login(@Body body: LoginBody): LoginResult
+
     @GET("hewan")
     suspend fun daftarHewan(
         @Header("Authorization") authorization: String
     ): DaftarHewanResponse
+
+    @POST("hewan")
+    suspend fun tambahHewan(
+        @Header("Authorization") authorization: String,
+        @Body hewan: HewanBaru
+    ): Response<Unit>
 }
 
 class TernakRepository {
@@ -35,7 +43,15 @@ class TernakRepository {
     suspend fun login(email: String, sandi: String): String {
         return api.login(LoginBody(email, sandi)).token
     }
+
     suspend fun ambilDaftarHewan(token: String): List<Hewan> {
         return api.daftarHewan("Bearer $token").data
+    }
+
+    suspend fun tambahHewan(token: String, hewan: HewanBaru) {
+        val response = api.tambahHewan("Bearer $token", hewan)
+        if (!response.isSuccessful) {
+            throw Exception("Server menolak data hewan (${response.code()})")
+        }
     }
 }
