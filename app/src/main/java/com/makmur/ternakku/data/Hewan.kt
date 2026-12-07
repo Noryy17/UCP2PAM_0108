@@ -21,3 +21,8 @@ data class HewanBaru(
     val harga: Long,
     val status: String = "tersedia"
 )
+
+data class DetailHewanResponse(
+    val success: Boolean,
+    val data: Hewan
+)
