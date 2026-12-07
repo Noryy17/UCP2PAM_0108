@@ -13,3 +13,11 @@ data class DaftarHewanResponse(
     val success: Boolean,
     val data: List<Hewan>
 )
+
+data class HewanBaru(
+    val nama: String,
+    val jenis: String,
+    val tanggal_lahir: String?,
+    val harga: Long,
+    val status: String = "tersedia"
+)
