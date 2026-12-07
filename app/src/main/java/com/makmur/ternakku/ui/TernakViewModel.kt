@@ -27,6 +27,20 @@ class TernakViewModel : ViewModel() {
     var daftarHewan by mutableStateOf<List<Hewan>>(emptyList())
         private set
 
+    fun muatHewan() {
+        viewModelScope.launch {
+            sibuk = true
+            try {
+                daftarHewan = repository.ambilDaftarHewan(token)
+                pesan = ""
+            } catch (e: Exception) {
+                pesan = "Gagal memuat katalog: ${e.message}"
+            } finally {
+                sibuk = false
+            }
+        }
+    }
+
     private var token: String = ""
 
     fun masuk(email: String, sandi: String) {
