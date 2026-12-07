@@ -24,6 +24,9 @@ class TernakViewModel : ViewModel() {
     var sudahLogin by mutableStateOf(false)
         private set
 
+    var daftarHewan by mutableStateOf<List<Hewan>>(emptyList())
+        private set
+
     private var token: String = ""
 
     fun masuk(email: String, sandi: String) {
