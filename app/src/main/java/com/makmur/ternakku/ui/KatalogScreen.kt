@@ -30,6 +30,7 @@ import com.makmur.ternakku.data.Hewan
 
 @Composable
 fun KatalogScreen(vm: TernakViewModel) {
+    var pencarian by rememberSaveable { mutableStateOf("") }
     var formTerbuka by rememberSaveable { mutableStateOf(false) }
     var idEdit by rememberSaveable { mutableStateOf<Int?>(null) }
     var nama by rememberSaveable { mutableStateOf("") }
@@ -38,6 +39,12 @@ fun KatalogScreen(vm: TernakViewModel) {
     var harga by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf("tersedia") }
     var konfirmasiHapus by rememberSaveable { mutableStateOf(false) }
+
+    val kata = pencarian.trim()
+    val hasilPencarian = vm.daftarHewan.filter { hewan ->
+        hewan.nama.contains(kata, ignoreCase = true) ||
+                hewan.jenis.contains(kata, ignoreCase = true)
+    }
 
     fun bukaForm(hewan: Hewan?) {
         idEdit = hewan?.id
@@ -55,92 +62,111 @@ fun KatalogScreen(vm: TernakViewModel) {
     }
 
     val pilihan = vm.hewanTerpilih
-    if (pilihan != null) {
-        if (konfirmasiHapus) {
-            AlertDialog(
-                onDismissRequest = {
-                    if (!vm.sibuk) konfirmasiHapus = false
-                },
-                title = { Text("Hapus ${pilihan.nama}?") },
-                text = { Text("Hewan ini akan dihapus dari katalog dan database.") },
-                confirmButton = {
-                    TextButton(
-                        enabled = !vm.sibuk,
-                        onClick = {
-                            vm.hapusHewan(pilihan.id) {
-                                konfirmasiHapus = false
-                            }
-                        }
-                    ) {
-                        Text(if (vm.sibuk) "Menghapus..." else "Ya, hapus")
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        enabled = !vm.sibuk,
-                        onClick = { konfirmasiHapus = false }
-                    ) { Text("Batal") }
-                }
-            )
-        } else {
-            AlertDialog(
-                onDismissRequest = vm::tutupDetail,
-                title = { Text("Detail ${pilihan.nama}") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("ID: ${pilihan.id}")
-                        Text("Jenis: ${pilihan.jenis}")
-                        Text("Tanggal lahir: ${pilihan.tanggal_lahir ?: "-"}")
-                        Text("Harga: Rp ${pilihan.harga}")
-                        Text("Status: ${pilihan.status}")
 
-                        Row {
-                            TextButton(onClick = { bukaForm(pilihan) }) {
-                                Text("Edit")
-                            }
-                            TextButton(onClick = { konfirmasiHapus = true }) {
-                                Text("Hapus")
-                            }
+    if (pilihan != null && konfirmasiHapus) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!vm.sibuk) konfirmasiHapus = false
+            },
+            title = { Text("Hapus ${pilihan.nama}?") },
+            text = { Text("Hewan ini akan dihapus dari katalog dan database.") },
+            confirmButton = {
+                TextButton(
+                    enabled = !vm.sibuk,
+                    onClick = {
+                        vm.hapusHewan(pilihan.id) {
+                            konfirmasiHapus = false
                         }
                     }
-                },
-                confirmButton = {
-                    TextButton(onClick = vm::tutupDetail) { Text("Tutup") }
+                ) {
+                    Text(if (vm.sibuk) "Menghapus..." else "Ya, hapus")
                 }
-            )
-        }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !vm.sibuk,
+                    onClick = { konfirmasiHapus = false }
+                ) {
+                    Text("Batal")
+                }
+            }
+        )
+    } else if (pilihan != null) {
+        AlertDialog(
+            onDismissRequest = vm::tutupDetail,
+            title = { Text("Detail ${pilihan.nama}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("ID: ${pilihan.id}")
+                    Text("Jenis: ${pilihan.jenis}")
+                    Text("Tanggal lahir: ${pilihan.tanggal_lahir ?: "-"}")
+                    Text("Harga: Rp ${pilihan.harga}")
+                    Text("Status: ${pilihan.status}")
+
+                    Row {
+                        TextButton(onClick = { bukaForm(pilihan) }) {
+                            Text("Edit")
+                        }
+                        TextButton(onClick = { konfirmasiHapus = true }) {
+                            Text("Hapus")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = vm::tutupDetail) {
+                    Text("Tutup")
+                }
+            }
+        )
     }
 
     if (formTerbuka) {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(if (idEdit == null) "Tambah hewan" else "Edit hewan")
 
             OutlinedTextField(
-                value = nama, onValueChange = { nama = it },
-                label = { Text("Nama") }, singleLine = true,
+                value = nama,
+                onValueChange = { nama = it },
+                label = { Text("Nama") },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+
             OutlinedTextField(
-                value = jenis, onValueChange = { jenis = it },
-                label = { Text("Jenis") }, singleLine = true,
+                value = jenis,
+                onValueChange = { jenis = it },
+                label = { Text("Jenis") },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+
             OutlinedTextField(
-                value = tanggal, onValueChange = { tanggal = it },
-                label = { Text("Tanggal lahir (YYYY-MM-DD)") }, singleLine = true,
+                value = tanggal,
+                onValueChange = { tanggal = it },
+                label = { Text("Tanggal lahir (YYYY-MM-DD)") },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+
             OutlinedTextField(
-                value = harga, onValueChange = { harga = it },
-                label = { Text("Harga (Rp)") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                value = harga,
+                onValueChange = { harga = it },
+                label = { Text("Harga (Rp)") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
 
             Text("Status")
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 listOf("tersedia", "terjual").forEach { opsi ->
                     RadioButton(
@@ -156,15 +182,20 @@ fun KatalogScreen(vm: TernakViewModel) {
                     enabled = !vm.sibuk,
                     onClick = {
                         vm.simpanHewan(idEdit, nama, jenis, tanggal, harga, status) {
+                            pencarian = ""
                             formTerbuka = false
                         }
                     }
-                ) { Text(if (vm.sibuk) "Menyimpan..." else "Simpan") }
+                ) {
+                    Text(if (vm.sibuk) "Menyimpan..." else "Simpan")
+                }
 
                 TextButton(
                     enabled = !vm.sibuk,
                     onClick = { formTerbuka = false }
-                ) { Text("Batal") }
+                ) {
+                    Text("Batal")
+                }
             }
         }
     } else {
@@ -174,29 +205,55 @@ fun KatalogScreen(vm: TernakViewModel) {
         ) {
             item {
                 Text("Katalog Hewan")
+
+                OutlinedTextField(
+                    value = pencarian,
+                    onValueChange = { pencarian = it },
+                    label = { Text("Cari nama atau jenis hewan") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = !vm.sibuk, onClick = { bukaForm(null) }) {
+                    Button(
+                        enabled = !vm.sibuk,
+                        onClick = { bukaForm(null) }
+                    ) {
                         Text("Tambah hewan")
                     }
-                    TextButton(enabled = !vm.sibuk, onClick = vm::muatHewan) {
+
+                    TextButton(
+                        enabled = !vm.sibuk,
+                        onClick = vm::muatHewan
+                    ) {
                         Text("Muat ulang")
                     }
                 }
-                if (vm.sibuk) Text("Memuat...")
+
+                when {
+                    vm.sibuk -> Text("Memuat...")
+                    hasilPencarian.isEmpty() && kata.isNotEmpty() ->
+                        Text("Tidak ada hewan yang cocok.")
+                    vm.daftarHewan.isEmpty() && vm.pesan == null ->
+                        Text("Katalog masih kosong.")
+                }
             }
 
-            items(vm.daftarHewan, key = { it.id }) { hewan ->
+            items(hasilPencarian, key = { it.id }) { hewan ->
                 Column {
                     Text(hewan.nama)
                     Text("${hewan.jenis} • ${hewan.status}")
                     Text("Rp ${hewan.harga}")
+
                     TextButton(
                         enabled = !vm.sibuk,
                         onClick = {
                             konfirmasiHapus = false
                             vm.muatDetailHewan(hewan.id)
                         }
-                    ) { Text("Detail") }
+                    ) {
+                        Text("Detail")
+                    }
                 }
             }
         }

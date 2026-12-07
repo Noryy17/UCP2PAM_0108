@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.makmur.ternakku.ui.KatalogScreen
 import com.makmur.ternakku.ui.LoginScreen
 import com.makmur.ternakku.ui.TernakViewModel
@@ -23,6 +27,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 val vm: TernakViewModel = viewModel()
+                val nav = rememberNavController()
 
                 Scaffold { padding ->
                     Column(
@@ -38,10 +43,35 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        if (vm.sudahLogin) {
-                            KatalogScreen(vm)
-                        } else {
-                            LoginScreen(vm.sibuk, vm::masuk)
+                        NavHost(
+                            navController = nav,
+                            startDestination = "login"
+                        ) {
+                            composable("login") {
+                                if (vm.sudahLogin) {
+                                    LaunchedEffect(Unit) {
+                                        nav.navigate("katalog") {
+                                            popUpTo("login") { inclusive = true }
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                } else {
+                                    LoginScreen(vm.sibuk, vm::masuk)
+                                }
+                            }
+
+                            composable("katalog") {
+                                if (vm.sudahLogin) {
+                                    KatalogScreen(vm)
+                                } else {
+                                    LaunchedEffect(Unit) {
+                                        nav.navigate("login") {
+                                            popUpTo("katalog") { inclusive = true }
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
