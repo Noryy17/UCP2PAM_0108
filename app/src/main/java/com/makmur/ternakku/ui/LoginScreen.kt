@@ -24,7 +24,7 @@ fun LoginScreen(sibuk: Boolean, masuk: (String, String) -> Unit) {
         OutlinedTextField(sandi, { sandi = it }, Modifier.fillMaxWidth(),
             label = { Text("Kata sandi") }, singleLine = true,
             visualTransformation = PasswordVisualTransformation())
-        Button(onClick = { masuk(email.trim(), sandi) }, enabled = !sibuk) {
+        Button(onClick = { masuk(email.trim(), sandi) }, enabled = !sibuk && email.isNotBlank() && sandi.isNotEmpty()) {
             Text("Masuk")
         }
     }
