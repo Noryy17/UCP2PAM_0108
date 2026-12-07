@@ -35,4 +35,7 @@ class TernakRepository {
     suspend fun login(email: String, sandi: String): String {
         return api.login(LoginBody(email, sandi)).token
     }
+    suspend fun ambilDaftarHewan(token: String): List<Hewan> {
+        return api.daftarHewan("Bearer $token").data
+    }
 }
