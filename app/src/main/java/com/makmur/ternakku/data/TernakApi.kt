@@ -7,6 +7,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.Path
 
 data class LoginBody(
     val email: String,
@@ -31,6 +32,12 @@ interface TernakApi {
         @Header("Authorization") authorization: String,
         @Body hewan: HewanBaru
     ): Response<Unit>
+
+    @GET("hewan/{id}")
+    suspend fun detailHewan(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: Int
+    ): DetailHewanResponse
 }
 
 class TernakRepository {
@@ -53,5 +60,8 @@ class TernakRepository {
         if (!response.isSuccessful) {
             throw Exception("Server menolak data hewan (${response.code()})")
         }
+    }
+    suspend fun ambilDetailHewan(token: String, id: Int): Hewan {
+        return api.detailHewan("Bearer $token", id).data
     }
 }
