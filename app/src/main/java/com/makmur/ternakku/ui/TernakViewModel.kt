@@ -26,6 +26,9 @@ class TernakViewModel : ViewModel() {
     var daftarHewan by mutableStateOf<List<Hewan>>(emptyList())
         private set
 
+    var hewanTerpilih by mutableStateOf<Hewan?>(null)
+        private set
+
     fun masuk(email: String, sandi: String) {
         if (email.isBlank() || sandi.isBlank()) {
             pesan = "Isi email dan kata sandi."
@@ -94,6 +97,22 @@ class TernakViewModel : ViewModel() {
                 setelahBerhasil()
             } catch (e: Exception) {
                 pesan = "Gagal menambah hewan: ${e.message}"
+            } finally {
+                sibuk = false
+            }
+        }
+    }
+
+    fun muatDetailHewan(id: Int) {
+        viewModelScope.launch {
+            sibuk = true
+            pesan = null
+            hewanTerpilih = null
+
+            try {
+                hewanTerpilih = repository.ambilDetailHewan(token, id)
+            } catch (e: Exception) {
+                pesan = "Gagal membuka detail: ${e.message}"
             } finally {
                 sibuk = false
             }
