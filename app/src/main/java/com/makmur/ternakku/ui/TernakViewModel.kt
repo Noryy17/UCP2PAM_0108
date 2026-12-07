@@ -8,7 +8,12 @@ import androidx.lifecycle.viewModelScope
 import com.makmur.ternakku.data.Hewan
 import com.makmur.ternakku.data.HewanBaru
 import com.makmur.ternakku.data.TernakRepository
+import java.io.IOException
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
 class TernakViewModel : ViewModel() {
     private val repository = TernakRepository()
@@ -16,106 +21,122 @@ class TernakViewModel : ViewModel() {
 
     var sibuk by mutableStateOf(false)
         private set
-
     var pesan by mutableStateOf<String?>(null)
         private set
-
     var sudahLogin by mutableStateOf(false)
         private set
-
     var daftarHewan by mutableStateOf<List<Hewan>>(emptyList())
         private set
-
     var hewanTerpilih by mutableStateOf<Hewan?>(null)
         private set
+
+    private fun jalankan(namaAksi: String, aksi: suspend () -> Unit) {
+        if (sibuk) return
+        sibuk = true
+        pesan = null
+
+        viewModelScope.launch {
+            try {
+                aksi()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: HttpException) {
+                pesan = when (e.code()) {
+                    401, 403 -> {
+                        if (sudahLogin) {
+                            token = ""
+                            sudahLogin = false
+                            hewanTerpilih = null
+                            daftarHewan = emptyList()
+                            "Sesi berakhir. Silakan login lagi."
+                        } else {
+                            "Login ditolak. Periksa email dan kata sandi."
+                        }
+                    }
+                    404 -> "$namaAksi gagal. Data tidak ditemukan."
+                    else -> "$namaAksi gagal. Server memberi kode ${e.code()}."
+                }
+            } catch (e: IOException) {
+                pesan = "Koneksi terputus. Periksa backend dan muat ulang katalog."
+            } catch (e: Exception) {
+                pesan = "$namaAksi gagal: ${e.localizedMessage}"
+            } finally {
+                sibuk = false
+            }
+        }
+    }
 
     fun masuk(email: String, sandi: String) {
         if (email.isBlank() || sandi.isBlank()) {
             pesan = "Isi email dan kata sandi."
             return
         }
-
-        viewModelScope.launch {
-            sibuk = true
-            pesan = null
-
-            try {
-                token = repository.login(email.trim(), sandi)
-                sudahLogin = true
-            } catch (e: Exception) {
-                pesan = "Login gagal: ${e.message}"
-            } finally {
-                sibuk = false
-            }
+        jalankan("Login") {
+            token = repository.login(email.trim(), sandi)
+            sudahLogin = true
         }
     }
 
     fun muatHewan() {
-        viewModelScope.launch {
-            sibuk = true
-            pesan = null
-
-            try {
-                daftarHewan = repository.ambilDaftarHewan(token)
-            } catch (e: Exception) {
-                pesan = "Gagal memuat katalog: ${e.message}"
-            } finally {
-                sibuk = false
-            }
+        jalankan("Memuat katalog") {
+            daftarHewan = repository.ambilDaftarHewan(token)
         }
     }
 
-    fun tambahHewan(
+    fun muatDetailHewan(id: Int) {
+        jalankan("Membuka detail") {
+            hewanTerpilih = repository.ambilDetailHewan(token, id)
+        }
+    }
+
+    fun tutupDetail() {
+        hewanTerpilih = null
+    }
+
+    fun simpanHewan(
+        id: Int?,
         nama: String,
         jenis: String,
         tanggalLahir: String,
         hargaTeks: String,
-        setelahBerhasil: () -> Unit
+        status: String,
+        selesai: () -> Unit
     ) {
-        val harga = hargaTeks.toLongOrNull()
-
+        val harga = hargaTeks.trim().toLongOrNull()
         if (nama.isBlank() || jenis.isBlank() || harga == null || harga <= 0) {
             pesan = "Isi nama, jenis, dan harga berupa angka lebih dari 0."
             return
         }
 
-        viewModelScope.launch {
-            sibuk = true
-            pesan = null
-
+        val tanggal = tanggalLahir.trim().ifEmpty { null }
+        if (tanggal != null) {
             try {
-                repository.tambahHewan(
-                    token,
-                    HewanBaru(
-                        nama = nama.trim(),
-                        jenis = jenis.trim(),
-                        tanggal_lahir = tanggalLahir.trim().ifEmpty { null },
-                        harga = harga
-                    )
-                )
-                daftarHewan = repository.ambilDaftarHewan(token)
-                setelahBerhasil()
-            } catch (e: Exception) {
-                pesan = "Gagal menambah hewan: ${e.message}"
-            } finally {
-                sibuk = false
+                LocalDate.parse(tanggal)
+            } catch (e: DateTimeParseException) {
+                pesan = "Tanggal tidak valid. Gunakan format YYYY-MM-DD."
+                return
             }
+        }
+
+        val data = HewanBaru(nama.trim(), jenis.trim(), tanggal, harga, status)
+        jalankan("Menyimpan hewan") {
+            if (id == null) {
+                val baru = repository.tambahHewan(token, data)
+                daftarHewan = daftarHewan + baru
+            } else {
+                val hasil = repository.ubahHewan(token, id, data)
+                daftarHewan = daftarHewan.map { if (it.id == id) hasil else it }
+            }
+            selesai()
         }
     }
 
-    fun muatDetailHewan(id: Int) {
-        viewModelScope.launch {
-            sibuk = true
-            pesan = null
+    fun hapusHewan(id: Int, selesai: () -> Unit) {
+        jalankan("Menghapus hewan") {
+            repository.hapusHewan(token, id)
+            daftarHewan = daftarHewan.filter { it.id != id }
             hewanTerpilih = null
-
-            try {
-                hewanTerpilih = repository.ambilDetailHewan(token, id)
-            } catch (e: Exception) {
-                pesan = "Gagal membuka detail: ${e.message}"
-            } finally {
-                sibuk = false
-            }
+            selesai()
         }
     }
 }

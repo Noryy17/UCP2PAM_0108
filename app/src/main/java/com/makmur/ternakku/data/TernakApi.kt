@@ -1,12 +1,14 @@
 package com.makmur.ternakku.data
 
-import retrofit2.Response
+import com.google.gson.GsonBuilder
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 
 data class LoginBody(
@@ -14,9 +16,7 @@ data class LoginBody(
     val password: String
 )
 
-data class LoginResult(
-    val token: String
-)
+data class LoginResult(val token: String)
 
 interface TernakApi {
     @POST("auth/login")
@@ -27,41 +27,56 @@ interface TernakApi {
         @Header("Authorization") authorization: String
     ): DaftarHewanResponse
 
-    @POST("hewan")
-    suspend fun tambahHewan(
-        @Header("Authorization") authorization: String,
-        @Body hewan: HewanBaru
-    ): Response<Unit>
-
     @GET("hewan/{id}")
     suspend fun detailHewan(
         @Header("Authorization") authorization: String,
         @Path("id") id: Int
     ): DetailHewanResponse
+
+    @POST("hewan")
+    suspend fun tambahHewan(
+        @Header("Authorization") authorization: String,
+        @Body hewan: HewanBaru
+    ): DetailHewanResponse
+
+    @PUT("hewan/{id}")
+    suspend fun ubahHewan(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: Int,
+        @Body hewan: HewanBaru
+    ): DetailHewanResponse
+
+    @DELETE("hewan/{id}")
+    suspend fun hapusHewan(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: Int
+    )
 }
 
 class TernakRepository {
     private val api = Retrofit.Builder()
         .baseUrl("http://10.0.2.2:3000/api/v1/")
-        .addConverterFactory(GsonConverterFactory.create())
+        .addConverterFactory(
+            GsonConverterFactory.create(GsonBuilder().serializeNulls().create())
+        )
         .build()
         .create(TernakApi::class.java)
 
-    suspend fun login(email: String, sandi: String): String {
-        return api.login(LoginBody(email, sandi)).token
-    }
+    suspend fun login(email: String, sandi: String): String =
+        api.login(LoginBody(email, sandi)).token
 
-    suspend fun ambilDaftarHewan(token: String): List<Hewan> {
-        return api.daftarHewan("Bearer $token").data
-    }
+    suspend fun ambilDaftarHewan(token: String): List<Hewan> =
+        api.daftarHewan("Bearer $token").data
 
-    suspend fun tambahHewan(token: String, hewan: HewanBaru) {
-        val response = api.tambahHewan("Bearer $token", hewan)
-        if (!response.isSuccessful) {
-            throw Exception("Server menolak data hewan (${response.code()})")
-        }
-    }
-    suspend fun ambilDetailHewan(token: String, id: Int): Hewan {
-        return api.detailHewan("Bearer $token", id).data
-    }
+    suspend fun ambilDetailHewan(token: String, id: Int): Hewan =
+        api.detailHewan("Bearer $token", id).data
+
+    suspend fun tambahHewan(token: String, hewan: HewanBaru): Hewan =
+        api.tambahHewan("Bearer $token", hewan).data
+
+    suspend fun ubahHewan(token: String, id: Int, hewan: HewanBaru): Hewan =
+        api.ubahHewan("Bearer $token", id, hewan).data
+
+    suspend fun hapusHewan(token: String, id: Int) =
+        api.hapusHewan("Bearer $token", id)
 }
