@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import java.io.IOException
+import com.makmur.ternakku.data.Hewan
 
 class TernakViewModel : ViewModel() {
     private val repository = TernakRepository()
