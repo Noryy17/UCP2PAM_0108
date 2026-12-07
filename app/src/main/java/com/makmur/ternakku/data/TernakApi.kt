@@ -19,6 +19,10 @@ data class LoginResult(
 interface TernakApi {
     @POST("auth/login")
     suspend fun login(@Body body: LoginBody): LoginResult
+    @GET("hewan")
+    suspend fun daftarHewan(
+        @Header("Authorization") authorization: String
+    ): DaftarHewanResponse
 }
 
 class TernakRepository {
