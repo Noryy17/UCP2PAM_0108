@@ -3,6 +3,9 @@ package com.makmur.ternakku
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.makmur.ternakku.ui.KatalogScreen
 import com.makmur.ternakku.ui.LoginScreen
+import com.makmur.ternakku.ui.TemaTernak
 import com.makmur.ternakku.ui.TernakViewModel
 
 class MainActivity : ComponentActivity() {
@@ -25,7 +29,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            MaterialTheme {
+            TemaTernak {
                 val vm: TernakViewModel = viewModel()
                 val nav = rememberNavController()
 
@@ -45,19 +49,29 @@ class MainActivity : ComponentActivity() {
 
                         NavHost(
                             navController = nav,
-                            startDestination = "login"
+                            startDestination = "login",
+                            modifier = Modifier.fillMaxSize(),
+                            enterTransition = {
+                                fadeIn(animationSpec = tween(250))
+                            },
+                            exitTransition = {
+                                fadeOut(animationSpec = tween(150))
+                            }
                         ) {
                             composable("login") {
-                                if (vm.sudahLogin) {
-                                    LaunchedEffect(Unit) {
+                                LaunchedEffect(vm.sudahLogin) {
+                                    if (vm.sudahLogin) {
                                         nav.navigate("katalog") {
                                             popUpTo("login") { inclusive = true }
                                             launchSingleTop = true
                                         }
                                     }
-                                } else {
-                                    LoginScreen(vm.sibuk, vm::masuk)
                                 }
+
+                                LoginScreen(
+                                    vm.sibuk || vm.sudahLogin,
+                                    vm::masuk
+                                )
                             }
 
                             composable("katalog") {
