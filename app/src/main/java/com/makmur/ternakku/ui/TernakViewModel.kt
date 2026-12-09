@@ -1,5 +1,6 @@
 package com.makmur.ternakku.ui
 
+import android.util.Patterns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +14,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import retrofit2.HttpException
 
 class TernakViewModel : ViewModel() {
@@ -22,6 +24,8 @@ class TernakViewModel : ViewModel() {
     var sibuk by mutableStateOf(false)
         private set
     var pesan by mutableStateOf<String?>(null)
+        private set
+    var emailTerdaftar by mutableStateOf<String?>(null)
         private set
     var sudahLogin by mutableStateOf(false)
         private set
@@ -57,11 +61,57 @@ class TernakViewModel : ViewModel() {
                     else -> "$namaAksi gagal. Server memberi kode ${e.code()}."
                 }
             } catch (e: IOException) {
-                pesan = "Koneksi terputus. Periksa backend dan muat ulang katalog."
+                pesan = "Koneksi terputus. Periksa koneksi ke backend, lalu coba lagi."
             } catch (e: Exception) {
                 pesan = "$namaAksi gagal: ${e.localizedMessage}"
             } finally {
                 sibuk = false
+            }
+        }
+    }
+
+    fun siapkanFormDaftar() {
+        emailTerdaftar = null
+        pesan = null
+    }
+
+    fun daftar(username: String, email: String, sandi: String) {
+        if (sibuk) return
+
+        val nama = username.trim()
+        val alamat = email.trim()
+
+        pesan = when {
+            nama.length < 3 -> "Username minimal 3 karakter."
+            nama.any { it.isWhitespace() } -> "Username tidak boleh mengandung spasi."
+            !Patterns.EMAIL_ADDRESS.matcher(alamat).matches() -> "Masukkan alamat email yang valid."
+            sandi.length < 8 -> "Kata sandi minimal 8 karakter."
+            else -> null
+        }
+        if (pesan != null) return
+
+        jalankan("Daftar akun") {
+            try {
+                emailTerdaftar = repository.daftar(nama, alamat, sandi)
+            } catch (e: HttpException) {
+                if (e.code() != 400 && e.code() != 409) throw e
+
+                val isi = e.response()?.errorBody()?.string().orEmpty()
+                val error = runCatching { JSONObject(isi) }.getOrNull()
+
+                pesan = when (error?.optString("message")) {
+                    "Email sudah digunakan" ->
+                        "Email sudah digunakan. Coba masuk dengan email itu."
+
+                    "Username sudah digunakan" ->
+                        "Username sudah digunakan. Pilih username lain."
+
+                    else -> error?.optJSONArray("errors")
+                        ?.optJSONObject(0)
+                        ?.optString("msg")
+                        ?.takeIf { it.isNotBlank() }
+                        ?: "Pendaftaran ditolak. Periksa kembali isianmu."
+                }
             }
         }
     }
@@ -73,6 +123,7 @@ class TernakViewModel : ViewModel() {
         }
         jalankan("Login") {
             token = repository.login(email.trim(), sandi)
+            emailTerdaftar = null
             sudahLogin = true
         }
     }

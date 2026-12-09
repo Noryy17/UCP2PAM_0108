@@ -26,9 +26,11 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun LoginScreen(
     sibuk: Boolean,
-    onMasuk: (String, String) -> Unit
+    onMasuk: (String, String) -> Unit,
+    onBukaDaftar: () -> Unit,
+    emailTerdaftar: String? = null
 ) {
-    var email by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf(emailTerdaftar.orEmpty()) }
     var sandi by remember { mutableStateOf("") }
     val fokus = LocalFocusManager.current
     val siapMasuk = email.isNotBlank() && sandi.isNotBlank() && !sibuk
@@ -88,7 +90,11 @@ fun LoginScreen(
                 Spacer(Modifier.height(6.dp))
 
                 Text(
-                    text = "Masuk untuk membuka katalog hewan.",
+                    text = if (emailTerdaftar != null && email == emailTerdaftar) {
+                        "Akun berhasil dibuat. Masukkan kata sandi untuk masuk."
+                    } else {
+                        "Masuk untuk membuka katalog hewan."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color(0xFF526976)
                 )
@@ -155,6 +161,14 @@ fun LoginScreen(
                         text = if (sibuk) "Sedang masuk..." else "Masuk",
                         style = MaterialTheme.typography.titleMedium
                     )
+                }
+
+                TextButton(
+                    onClick = onBukaDaftar,
+                    enabled = !sibuk,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text("Belum punya akun? Daftar")
                 }
             }
         }

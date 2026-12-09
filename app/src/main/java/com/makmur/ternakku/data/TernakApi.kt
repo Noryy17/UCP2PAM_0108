@@ -18,7 +18,20 @@ data class LoginBody(
 
 data class LoginResult(val token: String)
 
+data class RegisterBody(
+    val username: String,
+    val email: String,
+    val password: String
+)
+
+data class AkunTerdaftar(val email: String)
+
+data class RegisterResult(val data: AkunTerdaftar)
+
 interface TernakApi {
+    @POST("auth/register")
+    suspend fun register(@Body body: RegisterBody): RegisterResult
+
     @POST("auth/login")
     suspend fun login(@Body body: LoginBody): LoginResult
 
@@ -61,6 +74,9 @@ class TernakRepository {
         )
         .build()
         .create(TernakApi::class.java)
+
+    suspend fun daftar(username: String, email: String, sandi: String): String =
+        api.register(RegisterBody(username, email, sandi)).data.email
 
     suspend fun login(email: String, sandi: String): String =
         api.login(LoginBody(email, sandi)).token

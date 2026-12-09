@@ -21,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.makmur.ternakku.ui.KatalogScreen
 import com.makmur.ternakku.ui.LoginScreen
+import com.makmur.ternakku.ui.RegisterScreen
 import com.makmur.ternakku.ui.TemaTernak
 import com.makmur.ternakku.ui.TernakViewModel
 
@@ -69,8 +70,35 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 LoginScreen(
-                                    vm.sibuk || vm.sudahLogin,
-                                    vm::masuk
+                                    sibuk = vm.sibuk || vm.sudahLogin,
+                                    onMasuk = vm::masuk,
+                                    onBukaDaftar = {
+                                        vm.siapkanFormDaftar()
+                                        nav.navigate("register") {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    emailTerdaftar = vm.emailTerdaftar
+                                )
+                            }
+
+                            composable("register") {
+                                LaunchedEffect(vm.emailTerdaftar) {
+                                    if (vm.emailTerdaftar != null) {
+                                        nav.navigate("login") {
+                                            popUpTo("login") { inclusive = true }
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
+
+                                RegisterScreen(
+                                    sibuk = vm.sibuk || vm.emailTerdaftar != null,
+                                    onDaftar = vm::daftar,
+                                    onKembali = {
+                                        vm.siapkanFormDaftar()
+                                        nav.popBackStack()
+                                    }
                                 )
                             }
 
